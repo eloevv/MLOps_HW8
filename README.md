@@ -1,14 +1,14 @@
-# HW8 — Мониторинг ML-системы
+# HW8 - Мониторинг ML-системы
 
 ## SLO (Service Level Objectives)
 
-| Метрика | SLO | Алерт |
-|---|---|---|
-| Latency p95 | < 1 сек | HighLatency (2 мин) |
-| Error Rate | < 1% | HighErrorRate (1 мин) |
-| Model Accuracy (mAP) | > 0.7 | ModelAccuracyDrop (5 мин) |
-| Data Drift (PSI) | < 0.2 | DataDriftDetected (5 мин) |
-| Availability | > 99% | — |
+| Метрика              | SLO     | Алерт                     |
+| -------------------- | ------- | ------------------------- |
+| Latency p95          | < 1 сек | HighLatency (2 мин)       |
+| Error Rate           | < 1%    | HighErrorRate (1 мин)     |
+| Model Accuracy (mAP) | > 0.7   | ModelAccuracyDrop (5 мин) |
+| Data Drift (PSI)     | < 0.2   | DataDriftDetected (5 мин) |
+| Availability         | > 99%   | -                         |
 
 ---
 
@@ -23,7 +23,7 @@ uv run python metrics_tree.py
 **Бизнес:** Выручка, CTR бренда, Доступность  
 **Приложение:** Latency p95, Error Rate, Throughput  
 **ML:** mAP, Data Drift (PSI), Model Degradation  
-**Инфраструктура:** CPU/GPU%, RAM/VRAM%, Queue Depth  
+**Инфраструктура:** CPU/GPU%, RAM/VRAM%, Queue Depth
 
 ---
 
@@ -43,22 +43,26 @@ docker-compose up -d
 # 4. Grafana:        http://localhost:3000  (admin/admin)
 ```
 
-### Grafana — подключить datasource
+### Grafana - подключить datasource
+
 1. Configuration → Data Sources → Add → Prometheus
 2. URL: `http://prometheus:9090`
 3. Save & Test
 
-### Grafana — дашборд
+### Grafana - дашборд
+
 Dashboard уже provisioned автоматически из `grafana/provisioning/dashboards/ml_dashboard.json`.
 
-### Grafana — запрос p95 latency
+### Grafana - запрос p95 latency
+
 ```promql
 histogram_quantile(0.95, sum(rate(request_latency_seconds_bucket[5m])) by (le))
 ```
 
 ### Проверка алерта (искусственная нагрузка)
+
 ```bash
-# Вызвать slow endpoint — latency > 2.5s
+# Вызвать slow endpoint - latency > 2.5s
 for i in $(seq 1 20); do curl -s http://localhost:8000/slow & done; wait
 ```
 
@@ -73,6 +77,7 @@ uv run python drift_demo.py
 ```
 
 **Результат:**
+
 - Дрифт обнаружен: **True** (83% признаков дрейфуют)
 - Accuracy на эталоне: **1.000**
 - Accuracy на дрейфующих данных: **0.289**
@@ -86,19 +91,20 @@ uv run python drift_demo.py
 
 ```bash
 uv add dqops
-uv run python -m dqops
+DQO_HOME=./dqops-userhome uv run python -m dqops
 # Перейти в браузер: http://localhost:8080
 # 1. Подключить БД (MySQL/PostgreSQL)
 # 2. Импортировать таблицу
-# 3. Изменить тип столбца в БД — появится инцидент во вкладке Incidents
+# 3. Изменить тип столбца в БД - появится инцидент во вкладке Incidents
 ```
 
 SQL для создания инцидента:
+
 ```sql
 CREATE TABLE users (id INT, name VARCHAR(100), age INT);
 INSERT INTO users VALUES (1, 'Alice', 25), (2, 'Bob', 30);
 
--- Изменяем структуру — DQOps обнаружит схему-дрифт:
+-- Изменяем структуру - DQOps обнаружит схему-дрифт:
 ALTER TABLE users DROP COLUMN age;
 ```
 
@@ -114,12 +120,12 @@ uv run python vpp_architecture.py
 
 **Выбрана архитектура Kappa** (только потоковая обработка):
 
-- **Почему не Lambda?** Данные — видеопоток в реальном времени. Батч-слой избыточен: нет смысла переобрабатывать видео постфактум, если бренд вставляется сразу при стриминге. Kappa проще в поддержке — один код, один путь обработки.
+- **Почему не Lambda?** Данные - видеопоток в реальном времени. Батч-слой избыточен: нет смысла переобрабатывать видео постфактум, если бренд вставляется сразу при стриминге. Kappa проще в поддержке - один код, один путь обработки.
 - **Kafka** как шина: `raw-frames → detected-frames → branded-frames`
 - **YOLO** детектирует объекты (здания, одежду, поверхности)
-- **Inpainting/Brand Insertion** — генеративный ИИ вставляет логотип
+- **Inpainting/Brand Insertion** - генеративный ИИ вставляет логотип
 - **Geo & Profile Selector** выбирает бренд по стране/профилю зрителя
-- **Prometheus + Grafana + MLflow** — мониторинг latency, дрифта, mAP
+- **Prometheus + Grafana + MLflow** - мониторинг latency, дрифта, mAP
 
 ---
 
@@ -127,6 +133,9 @@ uv run python vpp_architecture.py
 
 ```
 hw8/
+├── .gitignore
+├── pyproject.toml
+├── uv.lock
 ├── docker-compose.yml
 ├── prometheus.yml
 ├── alert_rules.yml
@@ -140,8 +149,12 @@ hw8/
 │       └── dashboards/
 │           ├── dashboard.yml
 │           └── ml_dashboard.json
+├── screenshots/
+│   ├── alerts.png
+│   └── dashboard.png
 ├── data_drift_report.html
 ├── model_degradation_report.html
 ├── metrics_tree.png
-└── vpp_architecture.png
+├── vpp_architecture.png
+└── dqops-userhome/
 ```

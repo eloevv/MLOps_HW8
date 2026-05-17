@@ -3,9 +3,9 @@ import pandas as pd
 from sklearn.datasets import load_iris
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
-from evidently.report import Report
-from evidently.metric_preset import DataDriftPreset, ClassificationPreset
-from evidently.metrics import DatasetDriftMetric, ColumnDriftMetric
+from evidently.legacy.report import Report
+from evidently.legacy.metric_preset import DataDriftPreset, ClassificationPreset
+from evidently.legacy.metrics import DatasetDriftMetric, ColumnDriftMetric
 
 iris = load_iris(as_frame=True)
 X = iris.data
@@ -35,7 +35,7 @@ data_report = Report(metrics=[
 ])
 
 data_report.run(reference_data=ref_df, current_data=curr_drifted_df)
-data_report.save_html("/home/claude/hw8/data_drift_report.html")
+data_report.save_html("data_drift_report.html")
 
 result = data_report.as_dict()
 drift_detected = result["metrics"][0]["result"]["dataset_drift"]
@@ -46,7 +46,7 @@ print(f"Доля дрейфующих признаков: {drift_share:.0%}")
 
 model_report = Report(metrics=[ClassificationPreset()])
 model_report.run(reference_data=ref_df, current_data=curr_drifted_df)
-model_report.save_html("/home/claude/hw8/model_degradation_report.html")
+model_report.save_html("model_degradation_report.html")
 
 ref_acc = (ref_df["prediction"] == ref_df["target"]).mean()
 curr_acc = (curr_drifted_df["prediction"] == curr_drifted_df["target"]).mean()
