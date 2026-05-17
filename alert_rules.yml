@@ -1,0 +1,42 @@
+groups:
+  - name: latency_alerts
+    rules:
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, sum(rate(request_latency_seconds_bucket[5m])) by (le)) > 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High request latency detected"
+          description: "p95 latency exceeded 1s for 2 minutes."
+
+  - name: error_rate_alerts
+    rules:
+      - alert: HighErrorRate
+        expr: rate(request_total{status!="200"}[5m]) / rate(request_total[5m]) > 0.01
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Error rate above SLO"
+          description: "Error rate exceeded 1% for 1 minute."
+
+  - name: model_quality_alerts
+    rules:
+      - alert: ModelAccuracyDrop
+        expr: model_accuracy < 0.7
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Model accuracy dropped below threshold"
+          description: "mAP fell below 0.7 for 5 minutes."
+
+      - alert: DataDriftDetected
+        expr: data_drift_score > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Data drift detected"
+          description: "PSI drift score exceeded 0.2."
